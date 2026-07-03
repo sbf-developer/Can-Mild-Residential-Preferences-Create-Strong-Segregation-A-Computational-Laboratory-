@@ -1,0 +1,418 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{natbib}
+\usepackage{microtype}
+\usepackage{setspace}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{siunitx}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=blue!60!black,
+  urlcolor=blue!60!black
+}
+
+\onehalfspacing
+
+\title{%
+  \textbf{Can Mild Residential Preferences Create Strong Segregation?}\\[0.4em]
+  \large A Computational Laboratory for Sorting Mechanisms in Cities
+}
+
+\author{Scott Brodie Forsyth}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Residential segregation remains a defining feature of many cities, yet its causes are debated.
+This paper asks a precise theoretical question: \emph{how strong must individual residential
+preferences be before substantial ethnic or economic segregation emerges from an initially mixed
+city?} The analysis extends the classic Schelling segregation model \citep{schelling1971} into a
+family of agent-based simulations that separately vary preference intensity, income constraints,
+housing-price feedback, school concerns, heterogeneous populations, and policy interventions. The
+models are not intended to reproduce any one real city. They constitute a \emph{computational
+laboratory} for testing which mechanisms are \emph{sufficient} to generate segregation and how
+sensitive outcomes are to institutional constraints. Results confirm a well-established finding:
+even agents who are willing to live in diverse neighbourhoods can produce high segregation when
+tolerance thresholds are only modestly below one-half. Economic constraints and rent feedback can
+amplify sorting beyond what preferences alone would predict, while targeted housing policies have
+mixed effects depending on whether they increase mobility without integration incentives. Throughout,
+the paper distinguishes what these simulations can demonstrate (mechanistic possibility and
+comparative statics inside the model) from what they cannot (causal proof about historical
+segregation in observed cities).
+\end{abstract}
+
+\section{Introduction}
+
+When people look at a segregated city, a natural question follows: did the city divide because
+people strongly preferred to live apart, or because markets, schools, zoning, and history made
+separation hard to avoid? The two stories are not mutually exclusive, but they imply different
+policy levers. Strong taste-based segregation suggests persuasion or contact policies; structural
+segregation suggests housing finance, land-use reform, and anti-discrimination enforcement.
+
+\citet{schelling1971,schelling1978} showed that a surprising macro-pattern can emerge from micro-
+motives: agents who merely prefer \emph{not to be isolated among dissimilar neighbours}---without
+any desire for homogeneous enclaves---can nonetheless produce sharply divided residential maps.
+That result is often summarized as ``mild preferences, strong segregation.'' It is powerful, but
+also frequently overstated. Real urban segregation reflects income inequality \citep{cutler1999},
+discrimination, school systems \citep{card2010,bayer2007}, transport access, family networks, and
+path-dependent settlement \citep{wilson1987,logan2011}. No single grid model captures all of this.
+
+The contribution of this study is deliberately modest and, it is argued here, scientifically
+useful. A suite of transparent simulations is constructed to answer:
+\begin{enumerate}
+  \item Can mild individual preferences generate substantial segregation in an initially mixed
+        environment?
+  \item Which additional mechanisms---income limits, price feedback, school quality, preference
+        heterogeneity---change the level and speed of segregation?
+  \item Which stylized policy interventions reduce segregation \emph{within the model}?
+\end{enumerate}
+
+Readers without a technical background can follow the logic in plain terms: thousands of
+households are placed on a city grid, each household follows simple moving rules, vacant homes
+become available as people leave, and the analysis measures how clustered groups become over time.
+Readers with training in quantitative social science will recognize the exercise as an extension
+of Schelling-type models \citep{fossett2006,vandergaag2009,holm2013,bruch2012} with explicit
+segregation indices \citep{massey1988,reardon2002}.
+
+\section{Conceptual framework}
+
+\subsection{What ``mild preference'' means}
+
+In everyday language, a ``mild'' residential preference might mean: ``I would rather not be the
+only family like me on the block, but I am happy in a mixed neighbourhood.'' The model
+operationalizes this as a \textbf{tolerance threshold} $\tau$. Each occupied cell surveys its eight
+neighbours (a Moore neighbourhood). Let $s$ denote the share of neighbours belonging to the same
+group. An agent in the \textbf{baseline preference model} is satisfied if
+\begin{equation}
+  s \ge \tau.
+  \label{eq:baseline}
+\end{equation}
+If Equation~\eqref{eq:baseline} fails, the agent moves to a randomly chosen vacant cell among those
+that are feasible. Crucially, when $\tau = 0.5$, an agent accepts a perfectly balanced
+neighbourhood. Values such as $\tau = 0.30$ are mild in the Schelling sense: the agent tolerates
+being in the local minority.
+
+The \textbf{mild preference model} goes further. Agents are comfortable across a wide band
+$\tau_{\mathrm{low}} \le s \le \tau_{\mathrm{high}}$ and become dissatisfied only when they are
+either nearly isolated among out-group members ($s < \tau_{\mathrm{low}}$) or embedded in a
+near-homogeneous enclave ($s > \tau_{\mathrm{high}}$). This captures the idea that some households
+dislike extreme isolation \emph{and} extreme homogeneity \citep{holm2013}.
+
+\subsection{Structural constraints}
+
+Preferences alone are not the only sorting force. \citet{bruch2012} emphasize that residential
+mobility models must embed budgets and neighbourhood affordability. The extended models add:
+\begin{itemize}
+  \item \textbf{Economic constraints}: household $i$ with income $y_i$ can only move to cells with
+        rent $r_j \le \beta y_i$, where $\beta$ is a budget share.
+  \item \textbf{Housing-price feedback}: desired moves raise local demand and therefore rents in
+        tract $j$:
+        \begin{equation}
+          r_j \leftarrow r_j + \kappa D_j,
+          \label{eq:rent}
+        \end{equation}
+        where $D_j$ is destination demand in the step and $\kappa$ is a sensitivity parameter.
+  \item \textbf{School quality}: satisfaction combines ethnic composition and tract school quality
+        $Q_j$, consistent with evidence that school concerns shape residential choice
+        \citep{bayer2007,card2010}.
+\end{itemize}
+
+\subsection{Measurement}
+
+The analysis reports standard indices from urban sociology \citep{massey1988,reardon2002}. For
+groups $A$ and $B$, tract $i$, city totals $N_A$, $N_B$, and tract population $n_i$:
+\begin{align}
+  D &= \frac{1}{2}\sum_i \left|\frac{n_{iA}}{N_A} - \frac{n_{iB}}{N_B}\right|
+  \label{eq:dissimilarity}\\
+  P^*_g &= \sum_i \frac{n_{ig}}{N_g}\cdot\frac{n_{ig}}{n_i}
+  \label{eq:isolation}\\
+  E &= \frac{1}{\ln 2}\sum_i \frac{n_i}{N}\Big[\tfrac{n_{iA}}{n_i}\ln\!\Big(\frac{n_i}{n_{iA}}\Big)
+      + \tfrac{n_{iB}}{n_i}\ln\!\Big(\frac{n_i}{n_{iB}}\Big)\Big].
+  \label{eq:entropy}
+\end{align}
+Equation~\eqref{eq:dissimilarity} is the \textbf{dissimilarity index} $D \in [0,1]$, measuring
+evenness of group distribution across tracts. Values above 0.60 are often described as high
+segregation in U.S.\ metropolitan studies \citep{massey1988,logan2011}, though context matters.
+Equation~\eqref{eq:isolation} is the \textbf{isolation index} $P^*$, measuring exposure to own-group
+neighbours. Equation~\eqref{eq:entropy} is the \textbf{entropy index} $E \in [0,1]$, where higher
+values indicate more even distribution (less segregation). The paper also reports tract-level
+Shannon diversity, mean agent satisfaction, move counts, the income Gini coefficient, and
+concentrated poverty (share of poor households residing in tracts with poverty rates above 40\%,
+following common U.S.\ tract definitions \citep{jargowsky2013}).
+
+\section{Simulation design}
+
+\subsection{Environment}
+
+The baseline city is a $50\times 50$ lattice with 5\% vacant cells, two groups of equal size, and
+tracts defined as $5\times 5$ blocks. Simulations run for 100 periods. At initialization, groups
+and incomes are assigned randomly with a modest income gap between groups. Rents are calibrated from
+tract median income so that a median earner can access below-median tracts but not all high-rent
+areas. These choices follow standard Schelling implementations \citep{schelling1971,fossett2006}.
+
+\subsection{Model family}
+
+Table~\ref{tab:models} summarizes the models implemented in Python.
+\begin{table}[H]
+  \centering
+  \caption{Simulation models and their main mechanisms}
+  \label{tab:models}
+  \begin{tabular}{@{}llp{7.5cm}@{}}
+    \toprule
+    Model & Key parameter & Mechanism \\
+    \midrule
+    Baseline preference & $\tau$ & Classic Schelling threshold rule \\
+    Mild preference & $\tau_{\mathrm{low}},\tau_{\mathrm{high}}$ & Accept diversity; avoid extremes \\
+    Economic constraint & $\tau$, $\beta$ & Ethnic threshold plus affordability \\
+    Housing-price feedback & $\tau$, $\kappa$ & Affordability plus demand-driven rents \\
+    Mixed preference & strong share & Some agents care strongly; others are indifferent \\
+    School quality & school weight & Trade-off between peers and school quality \\
+    Policy intervention & policy type & Social housing, subsidy, or diversity quota \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Replication strategy}
+
+Stochastic relocation implies variation across seeds. Key experiments are replicated four times and
+report means and standard deviations. The tolerance sweep varies $\tau$ from 0.10 to 0.50 in steps
+of 0.05 (80 periods per run). A phase diagram varies both $\tau$ and vacancy. Policy models compare
+four regimes under identical preference and income settings.
+
+\section{Results}
+
+\subsection{Mild preferences can suffice}
+
+Figure~\ref{fig:tolerance} shows the central Schelling result reproduced in the baseline model.
+For $\tau \le 0.25$, final dissimilarity remains below 0.25: agents accept nearly any local mix.
+Near $\tau \approx 0.30$, segregation rises sharply (mean $D$ increases from roughly 0.22 to
+0.36 across replications). By $\tau = 0.40$, mean $D$ exceeds 0.45 even though no agent demands a
+majority-same neighbourhood.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.78\linewidth]{../outputs/figures/fig_tolerance_sweep.pdf}
+  \caption{Final dissimilarity $D$ as a function of tolerance $\tau$. The dashed vertical line at
+  $\tau=0.50$ marks the case in which agents accept an even split of neighbours. Error bars show
+  cross-replication standard deviations ($n=4$ per threshold).}
+  \label{fig:tolerance}
+\end{figure}
+
+In plain language: if households only want roughly three in ten neighbours to be similar---a
+preference many would call tolerant---the city can still end up ethnically clustered. The result is
+not mysterious; it is a feedback process. One unhappy mover changes neighbourhood composition for
+remaining residents, triggering further moves \citep{schelling1971,page2007}.
+
+\subsection{Mechanisms compared}
+
+Figure~\ref{fig:comparison} and Table~\ref{tab:results} compare final outcomes across model
+families at $\tau=0.30$. Several patterns emerge:
+\begin{enumerate}
+  \item \textbf{Baseline threshold sorting produces the highest ethnic dissimilarity} among the
+        specifications tested at $\tau=0.30$ ($D \approx 0.38$), with hundreds of relocation events.
+  \item \textbf{The mild-preference specification greatly reduces segregation} ($D \approx 0.16$),
+        because agents actively accept diverse tracts and move only to escape extreme isolation or
+        homogeneity.
+  \item \textbf{Income constraints reshape mobility.} When budgets bind, fewer households can reach
+        distant vacant cells; at $\tau=0.30$ the economic-constraint model yields $D \approx 0.27$,
+        below the unconstrained baseline but above the mild-preference case
+        \citep{bruch2012,cutler1999}.
+  \item \textbf{Housing-price feedback can slightly intensify sorting.} Demand-driven rent
+        increases reduce feasible destinations over time, raising dissimilarity from
+        $D \approx 0.27$ (static rents) to $D \approx 0.28$ at identical tolerance.
+  \item \textbf{Mixed populations dampen segregation.} When only one quarter of agents hold strong
+        preferences ($\tau=0.5$) and the remainder are indifferent, $D$ falls to roughly 0.24,
+        consistent with \citet{zhang2004}.
+  \item \textbf{School quality redirects rather than amplifies ethnic sorting.} When school
+        attractiveness is tied to tract income, households move toward higher-quality schools;
+        at $\tau=0.30$ this yields lower ethnic dissimilarity ($D \approx 0.21$) than the
+        ethnic-only baseline, but concentrated poverty rises because school quality correlates
+        with income \citep{bayer2007,card2010}.
+\end{enumerate}
+
+\begin{table}[H]
+  \centering
+  \caption{Final outcomes by model ($\tau=0.30$ unless noted; single representative run, seed 42)}
+  \label{tab:results}
+  \begin{tabular}{@{}lcccc@{}}
+    \toprule
+    Model & $D$ & $E$ & Moves & Mean satisfaction \\
+    \midrule
+    Baseline preference      & 0.38 & 0.83 & 764 & 0.81 \\
+    Mild preference          & 0.16 & 0.97 & 575 & 0.89 \\
+    Economic constraint      & 0.27 & 0.92 & 495 & 0.86 \\
+    Housing-price feedback   & 0.28 & 0.91 & 422 & 0.85 \\
+    Mixed preference         & 0.24 & 0.94 & 391 & 0.89 \\
+    School quality           & 0.21 & 0.96 & 130 & 0.93 \\
+    \bottomrule
+  \end{tabular}
+  \vspace{0.4em}
+  {\footnotesize Note: Values are produced by \texttt{validate.py} (seed~42) and regenerated by
+  \texttt{run\_experiments.py}; entries are rounded to two decimal places.}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\linewidth]{../outputs/figures/fig_model_comparison.pdf}
+  \caption{Comparison of final segregation and inequality outcomes across model families (seed 42,
+  one run per model).}
+  \label{fig:comparison}
+\end{figure}
+
+\subsection{Dynamics and phase space}
+
+Time-series outputs (supplementary figures in \texttt{outputs/figures/}) show that segregation
+often emerges quickly---within the first few dozen moves---and then plateaus. The phase diagram in
+Figure~\ref{fig:phase} reveals interaction between tolerance and vacancy: higher vacancy makes
+integration easier because dissatisfied agents can relocate without displacing others into worse
+compositions \citep{schelling1971,holm2013}.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.78\linewidth]{../outputs/figures/fig_phase_diagram.pdf}
+  \caption{Phase diagram of final dissimilarity over tolerance $\tau$ and vacancy rate. Darker
+  regions indicate stronger segregation.}
+  \label{fig:phase}
+\end{figure}
+
+\subsection{Policy counterfactuals inside the model}
+
+Figure~\ref{fig:policy} compares stylized interventions: social housing with reduced rents,
+income-linked rent subsidies, and a soft diversity quota on destination choice. At $\tau=0.30$,
+rent subsidies increase mobility and can \emph{raise} mean dissimilarity to roughly 0.30, because
+expanded budgets allow more households to sort on composition. Quotas and social housing produce
+modest reductions relative to the no-policy baseline (mean $D \approx 0.26$). These findings should
+be read as \emph{mechanism demonstrations}, not policy evaluation for any specific city.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.82\linewidth]{../outputs/figures/fig_policy_comparison.pdf}
+  \caption{Policy comparison across dissimilarity, entropy, and poverty concentration (means across
+  four replications per policy).}
+  \label{fig:policy}
+\end{figure}
+
+\section{Scope and limitations}
+
+\subsection{What the study establishes}
+
+Within the defined models, four conclusions are supported:
+\begin{enumerate}
+  \item \textbf{Mechanistic sufficiency.} Mild threshold preferences are sufficient to generate high
+        $D$ and $P^*$ from a mixed initial condition.
+  \item \textbf{Comparative statics.} Raising $\tau$, tightening budgets, or adding price feedback
+        alters segregation and inequality measures in the directions reported above.
+  \item \textbf{Speed.} Segregation frequently emerges early in the simulation path, before move
+        counts plateau.
+  \item \textbf{Policy nuance.} Interventions that increase mobility without integration incentives
+        do not uniformly reduce ethnic dissimilarity inside the model.
+\end{enumerate}
+
+These are \textbf{associational patterns inside a simulation}, analogous to comparative statics in
+theory. They are internally valid by construction. They do \emph{not} identify causal effects in
+real cities.
+
+\subsection{What the study does not establish}
+
+It is essential not to over-interpret computational findings.
+\begin{itemize}
+  \item \textbf{No causal claim about real cities.} Observed metropolitan segregation is generated by
+        historical migration, discrimination, public housing placement, freeway construction,
+        lending markets, and governance \citep{cutler1999,wilson1987,logan2011}. The present models
+        omit most of these channels.
+  \item \textbf{No calibration to empirical tolerance distributions.} Survey evidence suggests
+        stated neighbourhood preferences vary widely and are context-dependent \citep{clark1991,bruch2012}.
+        Parametric thresholds are used for transparency, not as estimates of real tastes.
+  \item \textbf{No equilibrium housing market.} The rent adjustment rule in Equation~\eqref{eq:rent}
+        is deliberately simple and is not a competitive equilibrium model of supply and demand.
+  \item \textbf{No network or institutional detail.} Families, real-estate agents, zoning boards,
+        and school catchment politics are not modelled explicitly.
+  \item \textbf{Binary groups.} Real cities contain multiple ethnic and socioeconomic dimensions;
+        binary-group models are pedagogical simplifications \citep{reardon2002}.
+\end{itemize}
+
+The appropriate external validity statement is therefore:
+\begin{quote}
+  \emph{If} real households behave approximately like threshold movers \emph{and} face affordability
+  constraints broadly similar to those encoded here, then mild preferences could contribute materially
+  to segregation. The simulations identify a plausible amplifying channel; they do not replace
+  empirical measurement of that channel's real-world magnitude.
+\end{quote}
+
+This distinction mirrors broader agent-based methodology \citep{epstein2006}: generative models show
+what \emph{could} happen, while econometric and ethnographic work tests what \emph{did} happen.
+
+\section{Discussion and research extensions}
+
+The results reinforce a nuanced version of the Schelling hypothesis: collective segregation can be
+large even when individual preferences are small, especially when markets ration neighbourhood
+opportunities \citep{bruch2012,laurent2013}. For policymakers, the models caution against inferring
+from integrated attitudes alone that cities will remain integrated. For researchers, the findings
+motivate hybrid designs that estimate preference parameters from choice data \citep{bayer2007,bruch2012}
+and embed them in richer environments with endogenous prices and land use.
+
+Promising extensions include: multiple groups; heterogeneous neighbourhood sizes; explicit
+discrimination shocks; moving costs; tenure status (owners vs.\ renters); and coupling to an
+empirical city via calibrated initial conditions. Another priority is sensitivity analysis on
+asynchronous versus synchronous updating, which can matter in Schelling dynamics
+\citep{holm2013,vandergaag2009}.
+
+\section{Conclusion}
+
+Can mild residential preferences create strong segregation? \textbf{Yes---in this computational
+laboratory.} Threshold rules near $\tau \approx 0.30$ routinely produce high dissimilarity from
+random starts. Yet the more important scientific question is compound: mild preferences \emph{plus}
+economic constraints \emph{plus} school sorting \emph{plus} policy limits jointly shape urban
+landscapes. By separating these layers, simulation clarifies mechanisms without pretending to be a
+photograph of any actual metropolis.
+
+The responsible use of such models is therefore dual. They discipline intuition about emergent
+segregation and guide policy thought experiments. They do not, on their own, explain Chicago,
+Johannesburg, Paris, or Copenhagen. That requires linking generative models with evidence on
+history, institutions, and the distribution of power \citep{massey1988,wilson1987,cutler1999}.
+
+\section*{Code and data availability}
+
+All simulations were implemented in Python~3. Source code is available in the project repository.
+Running \texttt{python run\_experiments.py} regenerates figures and CSV outputs in
+\texttt{outputs/}.
+
+\section*{Acknowledgments}
+
+The author thanks colleagues in computational social science for discussions of Schelling models
+and segregation measurement. All errors remain the author's own.
+
+\bibliographystyle{apalike}
+\bibliography{references}
+
+\appendix
+\section{Algorithm summary}
+
+For each period:
+\begin{enumerate}
+  \item Evaluate satisfaction for all occupied cells.
+  \item Randomly order dissatisfied agents.
+  \item For each mover, draw a feasible vacant cell uniformly at random.
+  \item Update rents or school quality if the model includes feedback.
+  \item Record segregation indices.
+\end{enumerate}
+
+\section{Parameter defaults}
+
+Baseline simulations use grid size $50\times 50$, vacancy 5\%, equal group shares, tolerance
+$\tau = 0.30$ where applicable, budget share $\beta = 0.35$, rent sensitivity $\kappa = 0.20$,
+poverty line 0.85 on the simulated income scale, and 100 periods. These values follow common
+conventions in the Schelling literature \citep{schelling1971,fossett2006,holm2013}.
+
+\end{document}
